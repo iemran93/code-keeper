@@ -1,0 +1,16 @@
+# .env
+docker-compose.override.yml
+./shared
+
+# python
+**/venv/
+**/__pycache__/
+**/.pytest_cache/
+
+# node
+**/node_modules/
+**/package-lock.json
+
+# vagrant
+.vagrant/
+
