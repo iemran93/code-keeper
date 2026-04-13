@@ -1,6 +1,7 @@
-greenlet==3.0.1
+greenlet==3.4.0
 pika==1.3.2
-psycopg2-binary==2.9.9
-SQLAlchemy==2.0.22
-typing_extensions==4.8.0
+psycopg2-binary==2.9.11
+SQLAlchemy==2.0.40
+typing_extensions==4.13.2
 python-dotenv==1.0.1
+pytest==9.0.3

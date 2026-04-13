@@ -1,0 +1,10 @@
+stages:
+  - tset
+  - build
+  - deploy
+test:
+  image: python:3.13.13-slim
+  before_script:
+    - apt-get update & apt-get install make
+  script:
+    - make test
