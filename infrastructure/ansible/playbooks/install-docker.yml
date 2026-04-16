@@ -1,0 +1,47 @@
+- name: Install Docker Dependencies
+  hosts: localhost
+  tasks:
+    - name: Update & install dpendencies
+      become: yes
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+        state: present
+        update_cache: true
+    - name: Docker GPG
+      shell: curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+    - name: GPG Key & Repo
+      shell: echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+- name: Install Docker & configure
+  hosts: localhost
+  tasks:
+    - name: Install Docker
+      become: yes
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+        update_cache: true
+        state: present
+    - name: Add user to group
+      become: yes
+      user:
+        - name: {? {ansible_user: ''} : ''}
+          groups: docker
+          append: yes
+- name: Install Docker-compose & configure
+  hosts: localhost
+  tasks:
+    - name: Install Docker-compose
+      become: yes
+      shell: curl -L "https://github.com/docker/compose/releases/download/$(curl -s https://api.github.com/repos/docker/compose/releases/latest | grep 'tag_name' | cut -d'"' -f4)/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+    - name: Change file mode
+      become: yes
+      file:
+        path: /usr/local/bin/docker-compose
+        mode: u+rwx
+    - name: Verify installation
+      shell: docker-compose --version
