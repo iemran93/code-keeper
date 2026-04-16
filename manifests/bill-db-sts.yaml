@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pg-bill-headless-svc
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: postgresql
+      port: 5432
+      targetPort: postgresql
+      protocol: TCP
+  selector:
+    app: postgres-bill
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pg-bill-sts
+spec:
+  serviceName: pg-bill-headless-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres-bill
+  template:
+    metadata:
+      labels:
+        app: postgres-bill
+    spec:
+      securityContext:
+        fsGroup: 101
+      containers:
+        - name: pg-bill
+          image: iemran93/pg-database
+          env:
+            # PostgreSQL configuration
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_NAME
+          ports:
+            - name: postgresql
+              containerPort: 5432
+              protocol: TCP
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        storageClassName: gp2
+        resources:
+          requests:
+            storage: "1Gi"

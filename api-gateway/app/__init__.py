@@ -5,9 +5,10 @@ from flask import Flask, request, jsonify
 from app.queue_sender import send_message_to_billing_queue
 from app.proxy import bp as bp_proxy
 
-os.makedirs("/var/log/api-gateway", exist_ok=True)
+log_dir = os.getenv("LOG_DIR", "/var/log/api-gateway")
+os.makedirs(log_dir, exist_ok=True)
 logging.basicConfig(
-    filename="/var/log/api-gateway/access.log",
+    filename=f"{log_dir}/access.log",
     level=logging.INFO,
     format="%(asctime)s - %(levelname)s - %(message)s",
 )

@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway-svc
+spec:
+  type: ClusterIP
+  ports:
+    - name: api-gateway-app
+      port: 3000
+      targetPort: api-gateway-app
+  selector:
+    app: api-gateway-app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway-deployment
+  labels:
+    app: api-gateway-app
+spec:
+  replicas: 1 # HPA will scale this to 3
+  selector:
+    matchLabels:
+      app: api-gateway-app
+  template:
+    metadata:
+      labels:
+        app: api-gateway-app
+    spec:
+      containers:
+        - name: api-gateway-app-cont
+          image: iemran93/api-gateway-app
+          env:
+            - name: INV_URI
+              value: http://inv-app-svc:8080
+            - name: RABBITMQ_HOST
+              value: rabbit-queue-sts-0.rabbit-queue-headless-svc
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: RABBITMQ_USER
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: RABBITMQ_PASSWORD
+            - name: GATEWAY_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: GATEWAY_PORT
+          resources:
+            requests:
+              cpu: "100m"
+            limits:
+              cpu: "500m"
+          ports:
+            - name: api-gateway-app
+              containerPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: api-gateway-ingress
+  annotations:
+    kubernetes.io/ingress.class: alb
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-path: /api/movies
+    alb.ingress.kubernetes.io/healthcheck-interval-seconds: "30"
+    alb.ingress.kubernetes.io/healthcheck-timeout-seconds: "10"
+    alb.ingress.kubernetes.io/healthy-threshold-count: "2"
+    alb.ingress.kubernetes.io/unhealthy-threshold-count: "3"
+spec:
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway-svc
+                port:
+                  number: 3000

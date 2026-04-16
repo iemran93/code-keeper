@@ -48,8 +48,8 @@ deploy-staging:
     - chmod +x kubectl && mv kubectl /usr/local/bin/
     - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_STAGING
   script:
-    - kubectl set image deployment/inventory-app inventory-app=$REGISTRY_USER/inventory-app:$CI_COMMIT_SHA -n staging
-    - kubectl rollout status deployment/inventory-app -n staging
+    - kubectl set image deployment/inventory-app-deployment inv-app-cont=$REGISTRY_USER/inventory-app:$CI_COMMIT_SHA -n staging
+    - kubectl rollout status deployment/inventory-app-deployment -n staging
   only:
     - main
 approval:
@@ -69,7 +69,7 @@ deploy-production:
     - chmod +x kubectl && mv kubectl /usr/local/bin/
     - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_PROD
   script:
-    - kubectl set image deployment/inventory-app inventory-app=$REGISTRY_USER/inventory-app:$CI_COMMIT_SHA -n production
-    - kubectl rollout status deployment/inventory-app -n production
+    - kubectl set image deployment/inventory-app-deployment inv-app-cont=$REGISTRY_USER/inventory-app:$CI_COMMIT_SHA -n production
+    - kubectl rollout status deployment/inventory-app-deployment -n production
   only:
     - main

@@ -12,4 +12,6 @@ requests==2.32.4
 urllib3==2.6.3
 waitress==3.0.1
 Werkzeug==3.1.6
-python-dotenv==1.0.1
+python-dotenv==1.2.2
+pytest==9.0.3
+pytest-env==1.6.0

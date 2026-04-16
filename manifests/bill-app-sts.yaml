@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-app-svc
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: billing-app
+      port: 8080
+      targetPort: billing-app
+  selector:
+    app: billing-app
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: billing-app-sts
+spec:
+  serviceName: billing-app-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billing-app
+  template:
+    metadata:
+      labels:
+        app: billing-app
+    spec:
+      containers:
+        - name: billing-app-cont
+          image: iemran93/billing-app
+          env:
+            - name: BILL_DB_HOST
+              value: pg-bill-sts-0.pg-bill-headless-svc
+            - name: BILL_DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_USER
+            - name: BILL_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_PASSWORD
+            - name: BILL_DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: BILL_DB_NAME
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: RABBITMQ_USER
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: my-secret
+                  key: RABBITMQ_PASSWORD
+            - name: RABBITMQ_HOST
+              value: rabbit-queue-sts-0.rabbit-queue-headless-svc
+          ports:
+            - name: billing-app
+              containerPort: 8080

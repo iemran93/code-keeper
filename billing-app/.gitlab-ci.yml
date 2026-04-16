@@ -1,0 +1,75 @@
+stages:
+  - build
+  - test
+  - scan
+  - containerization
+  - deploy-staging
+  - approval
+  - deploy-production
+build:
+  stage: build
+  image: python:3.13.13-slim
+  before_script:
+    - apt-get update && apt-get install make
+  script:
+    - make setup
+test:
+  stage: test
+  image: python:3.13.13-slim
+  before_script:
+    - apt-get update && apt-get install make
+  script:
+    - make test
+scan:
+  stage: scan
+  image: sonarsource/sonar-scanner-cli
+  script:
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN
+  only:
+    - main
+containerization:
+  stage: containerization
+  variables:
+    IMAGE_NAME: iemran93/billing-app
+    DOCKER_TLS_CERTDIR: "/certs"
+  image: docker:29.4.0
+  services:
+    - docker:29.4.0-dind
+  before_script:
+    - docker login -u $REGISTRY_USER -p $REGISTRY_PASS
+  script:
+    - docker build . -t $IMAGE_NAME:$CI_COMMIT_SHA
+    - docker push $IMAGE_NAME:$CI_COMMIT_SHA
+deploy-staging:
+  stage: deploy-staging
+  image: amazon/aws-cli
+  before_script:
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_STAGING
+  script:
+    - kubectl set image statefulset/billing-app-sts billing-app-cont=$REGISTRY_USER/billing-app:$CI_COMMIT_SHA -n staging
+    - kubectl rollout status statefulset/billing-app-sts -n staging
+  only:
+    - main
+approval:
+  stage: approval
+  when: manual
+  script:
+    - echo "Approved for production"
+  only:
+    - main
+deploy-production:
+  stage: deploy-production
+  when: on_success
+  needs: [approval]
+  image: amazon/aws-cli
+  before_script:
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_PROD
+  script:
+    - kubectl set image statefulset/billing-app-sts billing-app-cont=$REGISTRY_USER/billing-app:$CI_COMMIT_SHA -n production
+    - kubectl rollout status statefulset/billing-app-sts -n production
+  only:
+    - main
