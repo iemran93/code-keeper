@@ -1,0 +1,39 @@
+- name: Deploy GitLab
+  hosts: localhost
+  vars:
+    gitlab_dir: "{{ playbook_dir }}/../../gitlab"
+  tasks:
+    - name: Create GitLab directories
+      file:
+        path: "{{ gitlab_dir }}/gitlab-instance/{{ item }}"
+        state: directory
+        mode: '0755'
+      loop:
+        - config
+        - logs
+        - data
+    - name: Create GitLab Runner directory
+      file:
+        path: "{{ gitlab_dir }}/gitlab-runners"
+        state: directory
+        mode: '0755'
+    - name: Copy docker-compose from template
+      template:
+        src: "{{ playbook_dir }}/../templates/docker-compose.yml.j2"
+        dest: "{{ gitlab_dir }}/docker-compose.yml"
+    - name: Copy .env from template
+      template:
+        src: "{{ playbook_dir }}/../templates/.env-example"
+        dest: "{{ gitlab_dir }}/.env"
+    - name: Start GitLab containers
+      community.docker.docker_compose_v2:
+        project_src: "{{ gitlab_dir }}"
+        state: present
+    - name: Wait for GitLab to be ready
+      uri:
+        url: "http://localhost/-/readiness"
+        status_code: 200
+      register: result
+      until: result.status == 200
+      retries: 30
+      delay: 10
