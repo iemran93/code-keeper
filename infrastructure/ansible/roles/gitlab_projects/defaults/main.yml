@@ -1,0 +1,9 @@
+gitlab_projects_list:
+  - name: "api-gateway"
+    description: "API gateway service"
+  - name: "inventory-app"
+    description: "Inventory microservice"
+  - name: "billing-app"
+    description: "Billing microservice"
+  - name: "terraform"
+    description: "Infrastructure as Code"

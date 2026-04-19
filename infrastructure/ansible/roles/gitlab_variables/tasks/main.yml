@@ -1,0 +1,14 @@
+- name: Set CI/CD variables at the group level
+  community.general.gitlab_group_variable:
+    api_url: "{{ gitlab_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    group: "{{ gitlab_group_path }}"
+    state: present
+    variables:
+      - name: "{{ item.key }}"
+        value: "{{ item.value }}"
+        protected: "{{ item.protected | default(false) }}"
+        masked: "{{ item.masked | default(false) }}"
+  loop: "{{ gitlab_shared_variables }}"
+  loop_control:
+    label: "{{ item.key }}"

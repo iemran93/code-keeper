@@ -1,5 +1,5 @@
 - name: Install Docker Dependencies
-  hosts: localhost
+  hosts: windows_desktop
   tasks:
     - name: Update & install dpendencies
       become: yes
@@ -10,12 +10,14 @@
           - gnupg
         state: present
         update_cache: true
-    - name: Docker GPG
-      shell: curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-    - name: GPG Key & Repo
-      shell: echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+#     - name: Docker GPG
+#       shell: curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
+#       become: yes
+#     - name: GPG Key & Repo
+#       shell: echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null
+#       become: yes
 - name: Install Docker & configure
-  hosts: localhost
+  hosts: windows_desktop
   tasks:
     - name: Install Docker
       become: yes
@@ -33,7 +35,7 @@
         groups: docker
         append: yes
 - name: Install Docker-compose & configure
-  hosts: localhost
+  hosts: windows_desktop
   tasks:
     - name: Install Docker-compose
       become: yes

@@ -1,0 +1,30 @@
+gitlab_shared_variables:
+  - key: SONAR_TOKEN
+    value: "{{ sonar_token }}"
+    protected: yes
+    masked: yes
+  - key: REGISTRY_USER
+    value: "iemran93"
+    protected: no
+    masked: no
+  - key: REGISTRY_PASS
+    value: "{{ registry_pass }}"
+    protected: yes
+    masked: yes
+  - key: AWS_REGION
+    value: "eu-central-1"
+    protected: no
+    masked: no
+  - key: EKS_CLUSTER_STAGING
+    value: "staging"
+    protected: no
+    masked: no
+  - key: EKS_CLUSTER_PROD
+    value: "production"
+    protected: no
+    masked: no
+gitlab_projects_list:
+  - name: "api-gateway"
+  - name: "inventory-app"
+  - name: "billing-app"
+  - name: "terraform"

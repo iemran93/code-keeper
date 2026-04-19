@@ -1,0 +1,19 @@
+- name: Create GitLab group
+  community.general.gitlab_group:
+    api_url: "{{ gitlab_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    name: "{{ gitlab_group_name }}"
+    path: "{{ gitlab_group_path }}"
+    state: present
+- name: Create GitLab projects
+  community.general.gitlab_project:
+    api_url: "{{ gitlab_url }}"
+    api_token: "{{ gitlab_api_token }}"
+    name: "{{ item.name }}"
+    group: "{{ gitlab_group_path }}"
+    description: "{{ item.description | default('') }}"
+    initialize_with_readme: no
+    state: present
+  loop: "{{ gitlab_projects_list }}"
+  loop_control:
+    label: "{{ item.name }}"

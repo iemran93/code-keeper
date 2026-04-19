@@ -13,9 +13,9 @@ services:
       - ${GITLAB_HTTPS_PORT}:443
       - ${GITLAB_SSH_PORT}:22
     volumes:
-      - gitlab-instance:/etc/gitlab
-      - gitlab-instance:/var/log/gitlab
-      - gitlab-instance:/var/opt/gitlab
+      - /srv/gitlab/config:/etc/gitlab
+      - /srv/gitlab/logs:/var/log/gitlab
+      - /srv/gitlab/data:/var/opt/gitlab
     networks:
       gitlab:
         aliases:
@@ -45,6 +45,5 @@ networks:
       - "purpose=gitlab-network"
 
 volumes:
-  gitlab-instance:
   gitlab-runners:
 

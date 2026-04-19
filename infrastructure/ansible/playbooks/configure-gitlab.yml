@@ -1,0 +1,9 @@
+- hosts: localhost
+  gather_facts: false
+  vars_files:
+    - ../group_vars/all.yml
+  roles:
+    - {role: gitlab_health, tags: ['health', 'always']}
+    - {role: gitlab_projects, tags: ['projects']}
+    - {role: gitlab_variables, tags: ['variables']}
+    - {role: gitlab_templates, tags: ['templates']}
