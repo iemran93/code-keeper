@@ -3,7 +3,7 @@ docker-compose.override.yml
 ./shared
 note.md
 **/.env
-./infrastructure/ansible/inventory/hosts.yml
+infrastructure/ansible/inventory/hosts.yml
 
 # python
 **/venv/
