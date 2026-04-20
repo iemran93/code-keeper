@@ -1,0 +1,43 @@
+- name: Ensure working directory exists
+  ansible.builtin.file:
+    path: "{{ gitlab_templates_workdir }}"
+    state: directory
+    mode: "0755"
+- name: Check if project already has commits
+  ansible.builtin.uri:
+    url: "{{ gitlab_url }}/api/v4/projects/{{ gitlab_group_path }}%2F{{ item.name }}/repository/commits"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_api_token }}"
+    status_code: [200, 404]
+  register: commit_check
+  loop: "{{ gitlab_projects_list }}"
+  loop_control:
+    label: "{{ item.name }}"
+- name: Prepare workdir and copy templates (only for empty projects)
+  ansible.posix.synchronize:
+    src: "{{ gitlab_templates_src_dir }}/{{ item.item.name }}/"
+    dest: "{{ gitlab_templates_workdir }}/{{ item.item.name }}/"
+    recursive: yes
+    rsync_opts:
+      - "--exclude=.git"
+  loop: "{{ commit_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.json | length == 0
+  delegate_to: localhost
+- name: Init git, commit, and push to empty repos
+  ansible.builtin.shell: |
+    cd "{{ gitlab_templates_workdir }}/{{ item.item.name }}"
+    git init -b main
+    git config user.name "{{ gitlab_git_user_name }}"
+    git config user.email "{{ gitlab_git_user_email }}"
+    git remote add origin "http://oauth2:{{ gitlab_api_token }}@{{ gitlab_url | regex_replace('^https?://', '') }}/{{ gitlab_group_path }}/{{ item.item.name }}.git"
+    git add -A
+    git commit -m "{{ gitlab_commit_message }}"
+    git push -u origin main
+  loop: "{{ commit_check.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.json | length == 0
+  register: push_result
+  changed_when: true

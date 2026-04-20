@@ -1,0 +1,10 @@
+gitlab_templates_src_dir: "{{ playbook_dir }}/../templates"
+gitlab_templates_workdir: "/tmp/gitlab-templates"
+gitlab_commit_message: "ci: add pipeline template via ansible"
+gitlab_git_user_name: "ansible-bot"
+gitlab_git_user_email: "ansible@localhost"
+gitlab_projects_list:
+  - name: "api-gateway"
+  - name: "inventory-app"
+  - name: "billing-app"
+  - name: "terraform"

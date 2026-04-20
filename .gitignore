@@ -1,6 +1,8 @@
 # .env
 docker-compose.override.yml
 ./shared
+./note.md
+**/.env
 
 # python
 **/venv/
@@ -13,4 +15,13 @@ docker-compose.override.yml
 
 # vagrant
 .vagrant/
+
+# terrafrom
+**/.terraform
+**/.terraform.lock.hcl
+**/terraform.tfstate
+**/terraform.tfstate.backup
+**/plan
+**/objective.md
+**/.terraform.tfstate.lock.info
 

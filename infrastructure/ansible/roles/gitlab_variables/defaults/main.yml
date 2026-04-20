@@ -15,6 +15,10 @@ gitlab_shared_variables:
     value: "eu-central-1"
     protected: no
     masked: no
+  - key: EKS_CLUSTER_NAME
+    value: "CRUD-master"
+    protected: no
+    masked: no
   - key: EKS_CLUSTER_STAGING
     value: "staging"
     protected: no
@@ -23,6 +27,14 @@ gitlab_shared_variables:
     value: "production"
     protected: no
     masked: no
+  - key: AWS_ACCESS_KEY_ID
+    value: "{{ aws_access_key }}"
+    protected: yes
+    masked: yes
+  - key: AWS_SECRET_ACCESS_KEY
+    value: "{{ aws_secret_key }}"
+    protected: yes
+    masked: yes
 gitlab_projects_list:
   - name: "api-gateway"
   - name: "inventory-app"

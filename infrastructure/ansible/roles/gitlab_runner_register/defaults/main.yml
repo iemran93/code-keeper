@@ -1,0 +1,7 @@
+gitlab_runner_container_name: "gitlab_runner"
+gitlab_runner_description: "code-keeper group runner"
+gitlab_runner_tags: ["docker", "code-keeper"]
+gitlab_runner_executor: "docker"
+gitlab_runner_default_image: "alpine:3.19"
+gitlab_runner_run_untagged: true
+gitlab_runner_locked: false

@@ -1,0 +1,31 @@
+- name: Get group ID
+  ansible.builtin.uri:
+    url: "{{ gitlab_url }}/api/v4/groups/{{ gitlab_group_path }}"
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_api_token }}"
+  register: group_info
+- name: Create a runner at the group level (get auth token)
+  ansible.builtin.uri:
+    url: "{{ gitlab_url }}/api/v4/user/runners"
+    method: POST
+    headers:
+      PRIVATE-TOKEN: "{{ gitlab_api_token }}"
+    body_format: json
+    body:
+      runner_type: "group_type"
+      group_id: "{{ group_info.json.id }}"
+      description: "{{ gitlab_runner_description }}"
+      tag_list: "{{ gitlab_runner_tags | join(',') }}"
+      run_untagged: "{{ gitlab_runner_run_untagged }}"
+      locked: "{{ gitlab_runner_locked }}"
+    status_code: 201
+  register: runner_create
+- name: Register the runner inside the container
+  ansible.builtin.command:
+    cmd: >-
+      docker exec {{ gitlab_runner_container_name }} gitlab-runner register --non-interactive --url {{ gitlab_url_internal }} --token {{ runner_create.json.token }} --executor {{ gitlab_runner_executor }} --docker-image {{ gitlab_runner_default_image }} --docker-network-mode gitlab --docker-volumes /var/run/docker.sock:/var/run/docker.sock --docker-volumes /cache
+  register: register_result
+  changed_when: "'Runner registered successfully' in register_result.stdout or 'Runner registered successfully' in register_result.stderr"
+- name: Show runner info
+  ansible.builtin.debug:
+    msg: "Runner registered — ID: {{ runner_create.json.id }}, will appear in {{ gitlab_url }}/groups/{{ gitlab_group_path }}/-/runners"

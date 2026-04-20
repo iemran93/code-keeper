@@ -1,0 +1,76 @@
+image:
+  name: hashicorp/terraform:1.9
+  entrypoint: [""]
+
+stages:
+  - validate
+  - plan
+  - apply-staging
+  - approval
+  - apply-production
+  - bootstarp-manifests
+
+default:
+  tags: [docker, code-keeper]
+  cache:
+    key: terraform-providers
+    paths:
+      - .terraform/
+  before_script:
+    - terraform init
+
+validate:
+  stage: validate
+  script:
+    - terraform validate
+
+plan:
+  stage: plan
+  script:
+    - terraform plan -out=planfile
+  artifacts:
+    paths:
+      - planfile          
+    expire_in: 1 hour
+
+apply-staging:
+  stage: apply-staging
+  script:
+    - terraform apply -input=false -auto-approve planfile
+  only:
+    - main
+
+approval:
+  stage: approval
+  when: manual
+  script:
+    - echo "Approved for production"
+  only:
+    - main
+
+apply-production:
+  stage: apply-production
+  when: on_success
+  needs: [approval]
+  script:
+    - terraform apply -input=false -auto-approve planfile
+  only:
+    - main
+
+bootstrap-manifests:
+  stage: bootstrap-manifests
+  when: manual            # only run when needed
+  image: { name: amazon/aws-cli, entrypoint: [""] }
+  tags: [docker, code-keeper]
+  before_script:
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_NAME
+  script:
+    - kubectl apply -f manifests/ -n staging
+    - kubectl apply -f manifests/ -n production
+  rules:
+    - changes:
+      - manifests/**/*
+      when: manual
+  only: [main]

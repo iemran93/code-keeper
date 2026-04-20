@@ -7,3 +7,4 @@
     - {role: gitlab_projects, tags: ['projects']}
     - {role: gitlab_variables, tags: ['variables']}
     - {role: gitlab_templates, tags: ['templates']}
+    - {role: gitlab_runner_register, tags: ['runner']}
