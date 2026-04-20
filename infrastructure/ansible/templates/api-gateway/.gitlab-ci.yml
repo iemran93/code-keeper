@@ -1,0 +1,80 @@
+stages:
+  - build
+  - test
+  - scan
+  - containerization
+  - deploy-staging
+  - approval
+  - deploy-production
+default:
+  tags: [docker, code-keeper]
+build:
+  stage: build
+  image: python:3.13.13-slim
+  before_script:
+    - apt-get update && apt-get install -y make
+  script:
+    - make setup
+test:
+  stage: test
+  image: python:3.13.13-slim
+  before_script:
+    - apt-get update && apt-get install -y make
+  script:
+    - make test
+scan:
+  stage: scan
+  image: sonarsource/sonar-scanner-cli
+  script:
+    - sonar-scanner -Dsonar.login=$SONAR_TOKEN
+  only:
+    - main
+containerization:
+  stage: containerization
+  variables:
+    IMAGE_NAME: iemran93/api-gateway-app
+  image: docker:29.4.0
+  before_script:
+    - docker login -u $REGISTRY_USER -p $REGISTRY_PASS
+  script:
+    - docker build . -t $IMAGE_NAME:$CI_COMMIT_SHA
+    - docker push $IMAGE_NAME:$CI_COMMIT_SHA
+deploy-staging:
+  stage: deploy-staging
+  image:
+    name: amazon/aws-cli
+    entrypoint: [""]
+  tags: [docker, code-keeper]
+  before_script:
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_NAME
+  script:
+    - kubectl set image deployment/api-gateway-deployment api-gateway-app-cont=$REGISTRY_USER/api-gateway-app:$CI_COMMIT_SHA -n staging
+    - kubectl rollout status deployment/api-gateway-deployment -n staging
+  only:
+    - main
+approval:
+  stage: approval
+  when: manual
+  script:
+    - echo "Approved for production"
+  only:
+    - main
+deploy-production:
+  stage: deploy-production
+  when: on_success
+  needs: [approval]
+  image:
+    name: amazon/aws-cli
+    entrypoint: [""]
+  tags: [docker, code-keeper]
+  before_script:
+    - curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+    - chmod +x kubectl && mv kubectl /usr/local/bin/
+    - aws eks update-kubeconfig --region $AWS_REGION --name $EKS_CLUSTER_NAME
+  script:
+    - kubectl set image deployment/api-gateway-deployment api-gateway-app-cont=$REGISTRY_USER/api-gateway-app:$CI_COMMIT_SHA -n production
+    - kubectl rollout status deployment/api-gateway-deployment -n production
+  only:
+    - main
